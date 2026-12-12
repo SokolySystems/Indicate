@@ -1,4 +1,5 @@
 //! Per-frame host input that is independent of the aircraft state ABI.
+mod traffic;
 use crate::runway::Runway;
 use crate::target::TargetPicture;
 use indicate_frames::{Quat, ROTATION_NORM_TOLERANCE};
@@ -350,8 +351,20 @@ impl HudContext {
         out
     }
 
-    /// Decodes a compact 24-byte `AuxChannelId::HUD_CONTEXT` wire payload fail-closed.
+    /// Decodes the compact HUD header or a screen navigation message with traffic.
     pub fn decode_aux(bytes: &[u8]) -> Result<Self, PanelDrawError> {
+        let (header, extension) = bytes
+            .split_at_checked(HUD_CONTEXT_WIRE_BYTES)
+            .ok_or(PanelDrawError::InvalidAux(AuxChannelId::HUD_CONTEXT.0))?;
+        let context = Self::decode_header(header)?;
+        if extension.is_empty() {
+            Ok(context)
+        } else {
+            context.with_traffic(extension)
+        }
+    }
+
+    fn decode_header(bytes: &[u8]) -> Result<Self, PanelDrawError> {
         if bytes.len() != HUD_CONTEXT_WIRE_BYTES {
             return Err(PanelDrawError::InvalidAux(AuxChannelId::HUD_CONTEXT.0));
         }
