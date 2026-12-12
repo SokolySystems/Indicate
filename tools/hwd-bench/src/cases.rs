@@ -30,6 +30,7 @@ fn nominal() -> PanelData {
     data.pitch_rad = Sig::valid(0.0);
     data.heading.value_rad = Sig::valid(90_f32.to_radians());
     data.heading.reference = HeadingReference::True;
+    data.rose_basis = indicate_instrument_state::RoseBasis::Track;
     data.track_rad = Sig::valid(94_f32.to_radians());
     data
 }

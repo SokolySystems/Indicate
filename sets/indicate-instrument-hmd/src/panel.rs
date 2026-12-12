@@ -110,6 +110,17 @@ pub fn draw_hwd(
     alerts: Option<&AlertOutput>,
     scene: &mut SceneWriter<'_>,
 ) -> Result<(), PanelDrawError> {
+    draw_overlay(data, context, compact, alerts, scene, "HWD")
+}
+
+pub(crate) fn draw_overlay(
+    data: &PanelData,
+    context: crate::DisplayContext,
+    compact: bool,
+    alerts: Option<&AlertOutput>,
+    scene: &mut SceneWriter<'_>,
+    display: &str,
+) -> Result<(), PanelDrawError> {
     let plan = crate::presentation_plan(data, context, alerts);
     let compact = compact || plan.recovery;
     scene.begin_layer(LayerId::Tapes)?;
@@ -125,7 +136,7 @@ pub fn draw_hwd(
     if !plan.blank_flight {
         guidance::draw(data, compact, !plan.mission, scene)?;
     }
-    annunciation::draw(data, context, plan, alerts, scene)
+    annunciation::draw(data, context, plan, alerts, scene, display)
 }
 
 pub(crate) fn live(signal: Sig<f32>) -> bool {

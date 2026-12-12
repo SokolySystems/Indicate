@@ -29,14 +29,43 @@ pub enum SceneError {
 pub struct SceneWriter<'a> {
     buf: &'a mut [u8],
     len: usize,
+    scale: f32,
+    origin: [f32; 2],
 }
 
 impl<'a> SceneWriter<'a> {
     /// Starts a scene in `buf`, writing the format version byte.
     pub fn new(buf: &'a mut [u8]) -> Result<Self, SceneError> {
-        let mut w = Self { buf, len: 0 };
+        let mut w = Self {
+            buf,
+            len: 0,
+            scale: 1.0,
+            origin: [0.0; 2],
+        };
         w.put(&[SCENE_FORMAT_VERSION])?;
         Ok(w)
+    }
+
+    /// Fits a logical drawing into a viewport with equal scale on both axes.
+    /// Call this before the first layer. Each layer receives the same centered origin.
+    pub fn fit(&mut self, design: [f32; 2], viewport: [f32; 2]) -> Result<(), SceneError> {
+        if !self.is_empty()
+            || !design
+                .into_iter()
+                .chain(viewport)
+                .all(|x| x.is_finite() && x > 0.0)
+        {
+            return Err(SceneError::InvalidGeometry);
+        }
+        let [w, h] = design;
+        let [vw, vh] = viewport;
+        let scale = (vw / w).min(vh / h);
+        if !scale.is_finite() || scale <= 0.0 {
+            return Err(SceneError::InvalidGeometry);
+        }
+        self.scale = scale;
+        self.origin = [(vw - w * scale) * 0.5, (vh - h * scale) * 0.5];
+        Ok(())
     }
 
     /// Bytes encoded so far.
@@ -95,6 +124,11 @@ impl<'a> SceneWriter<'a> {
             return Err(SceneError::TooManyPoints);
         }
         for (i, v) in vals.iter().enumerate() {
+            let v = match op {
+                opcode::ROTATE => *v,
+                opcode::ARC if i >= 3 => *v,
+                _ => *v * self.scale,
+            };
             let at = i * 4;
             if let Some(slot) = bytes.get_mut(at..at + 4) {
                 slot.copy_from_slice(&v.to_le_bytes());
@@ -133,7 +167,10 @@ impl<'a> SceneWriter<'a> {
     pub fn stroke(&mut self, color: Rgba8, width: f32) -> Result<(), SceneError> {
         self.cmd(
             opcode::STROKE,
-            &[&color.to_u32().to_le_bytes(), &width.to_le_bytes()],
+            &[
+                &color.to_u32().to_le_bytes(),
+                &(width * self.scale).to_le_bytes(),
+            ],
         )
     }
 
@@ -180,8 +217,8 @@ impl<'a> SceneWriter<'a> {
         self.put(&plen.to_le_bytes())?;
         self.put(head)?;
         for p in points {
-            self.put(&p[0].to_le_bytes())?;
-            self.put(&p[1].to_le_bytes())?;
+            self.put(&(p[0] * self.scale).to_le_bytes())?;
+            self.put(&(p[1] * self.scale).to_le_bytes())?;
         }
         Ok(())
     }
@@ -229,10 +266,10 @@ impl<'a> SceneWriter<'a> {
             return Err(SceneError::TextTooLong);
         }
         let mut head = [0u8; 13];
-        head[0..4].copy_from_slice(&size.to_le_bytes());
+        head[0..4].copy_from_slice(&(size * self.scale).to_le_bytes());
         head[4] = anchor.to_u8();
-        head[5..9].copy_from_slice(&x.to_le_bytes());
-        head[9..13].copy_from_slice(&y.to_le_bytes());
+        head[5..9].copy_from_slice(&(x * self.scale).to_le_bytes());
+        head[9..13].copy_from_slice(&(y * self.scale).to_le_bytes());
         self.cmd(opcode::TEXT, &[&head, text.as_bytes()])
     }
 
@@ -271,6 +308,7 @@ impl<'a> SceneWriter<'a> {
             .iter()
             .enumerate()
         {
+            let v = if k == 4 { *v } else { *v * self.scale };
             if let Some(slot) = head.get_mut(k * 4..k * 4 + 4) {
                 slot.copy_from_slice(&v.to_le_bytes());
             }
@@ -310,7 +348,14 @@ impl<'a> SceneWriter<'a> {
     pub fn begin_layer(&mut self, layer: crate::layer::LayerId) -> Result<(), SceneError> {
         let rollback = self.len;
         self.cmd(opcode::BEGIN_LAYER, &[&[layer.to_u8()]])?;
-        if let Err(error) = self.save() {
+        let result = self.save().and_then(|()| {
+            let [x, y] = self.origin;
+            if x != 0.0 || y != 0.0 {
+                self.cmd(opcode::TRANSLATE, &[&x.to_le_bytes(), &y.to_le_bytes()])?;
+            }
+            Ok(())
+        });
+        if let Err(error) = result {
             self.len = rollback;
             return Err(error);
         }

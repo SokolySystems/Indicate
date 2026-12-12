@@ -4,6 +4,7 @@ use indicate_instrument_state::{AircraftState, FreshnessPolicy, Sig, resolve};
 
 fn data() -> PanelData {
     let mut data = resolve(&AircraftState::default(), &FreshnessPolicy::default());
+    data.rose_basis = indicate_instrument_state::RoseBasis::Track;
     data.track_rad = Sig::valid(90_f32.to_radians());
     data.gs_kt = Sig::valid(100.0);
     data.vsi_fpm = Sig::valid(-300.0);
@@ -114,4 +115,13 @@ fn recovery_removes_pitch_ladder_but_preserves_world_markers() {
     }
     data.roll_rad = Sig::missing();
     assert_eq!(recovery.length, directions(&data).length + 6);
+}
+
+#[test]
+fn unknown_rose_reference_cannot_supply_a_true_track() {
+    let mut data = data();
+    assert!(directions(&data).length > 0);
+    data.rose_basis = indicate_instrument_state::RoseBasis::Unavailable;
+    assert_eq!(directions(&data).length, 0);
+    assert_eq!(view_reference(&data).kind, 0);
 }

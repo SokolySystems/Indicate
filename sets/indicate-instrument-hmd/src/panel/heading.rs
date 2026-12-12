@@ -21,7 +21,7 @@ pub(super) fn draw(data: &PanelData, scene: &mut SceneWriter<'_>) -> Result<(), 
     readout::value(
         scene,
         "TRK T",
-        degrees(data.track_rad),
+        degrees(data.true_track_rad()),
         GroupId::Kinematics,
         [702.0, 85.0],
         21.0,
