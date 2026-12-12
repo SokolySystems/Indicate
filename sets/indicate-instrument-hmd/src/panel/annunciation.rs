@@ -7,6 +7,7 @@ pub(super) fn draw(
     plan: crate::PresentationPlan,
     alerts: Option<&AlertOutput>,
     scene: &mut SceneWriter<'_>,
+    display: &str,
 ) -> Result<(), PanelDrawError> {
     scene.begin_layer(LayerId::Annunciation)?;
     use indicate_instrument_symbology::{annunciation, flight::modes};
@@ -25,7 +26,7 @@ pub(super) fn draw(
         heading::draw(data, scene)?;
     }
     transition(data, scene)?;
-    display_status(context, plan, scene)?;
+    display_status(context, plan, scene, display)?;
     if let Some(alerts) = alerts {
         annunciation::draw_alert_stack_at(scene, alerts, [855.0, 110.0], 22.0, 14.0)?;
     }
@@ -36,7 +37,7 @@ pub(super) fn draw(
         attitude = SignalStatus::Failed;
     }
     status(scene, "ATT", attitude, 544.0)?;
-    if !live(data.track_rad) || !live(data.gs_kt) || !live(data.vsi_fpm) {
+    if !live(data.true_track_rad()) || !live(data.gs_kt) || !live(data.vsi_fpm) {
         scene.fill_color(safety::CAUTION_AMBER)?;
         scene.text(
             600.0,
@@ -100,6 +101,7 @@ fn display_status(
     context: crate::DisplayContext,
     plan: crate::PresentationPlan,
     scene: &mut SceneWriter<'_>,
+    display: &str,
 ) -> Result<(), PanelDrawError> {
     use crate::{DisplayRole, DisplayTask, ViewRegion};
     let role = if context.role == DisplayRole::Primary {
@@ -124,7 +126,7 @@ fn display_status(
     } else {
         "FLIGHT REDUCED"
     };
-    let label = fmt_label!(40, "HWD {} {}", role, mode);
+    let label = fmt_label!(40, "{} {} {}", display, role, mode);
     scene.fill_color(if plan.recovery {
         safety::CAUTION_AMBER
     } else {
