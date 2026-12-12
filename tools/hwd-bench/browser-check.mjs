@@ -92,7 +92,11 @@ try {
         await screenshot(`forward-recovery-${index + 1}`);
     }
     await evaluate("document.querySelector('#profile').value='0'; document.querySelector('#zones').checked=false; select(42);");
-    const attentionPixels = 'Array.from(ctx.getImageData(170,62,170,24).data).reduce((sum, value, index) => sum + value * (index + 1), 0)';
+    const attentionPixels = `(() => {
+        const scale = canvas.width / 1200;
+        const pixels = ctx.getImageData(170*scale, 62*scale, 170*scale, 24*scale);
+        return pixels.data.reduce((sum, value, index) => sum + value * (index + 1), 0);
+    })()`;
     const highlighted = await evaluate(attentionPixels);
     await evaluate(`new Promise(resolveTimer => setTimeout(resolveTimer, cases[current].attentionMs + 150))`, true);
     assert.equal(await evaluate('performance.now() - eventStart >= cases[current].attentionMs'), true);
@@ -102,6 +106,15 @@ try {
         await evaluate(`select(${index});`);
         await screenshot(name);
     }
+    const desktopWidth = await evaluate('canvas.width');
+    assert.ok(desktopWidth >= await evaluate('2 * canvas.getBoundingClientRect().width'));
+    await call('Emulation.setDeviceMetricsOverride', { width: 820, height: 900, deviceScaleFactor: 3, mobile: true });
+    await evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))', true);
+    assert.ok(await evaluate('canvas.width >= devicePixelRatio * canvas.getBoundingClientRect().width'));
+    assert.ok(await evaluate('canvas.width') < desktopWidth);
+    assert.equal(await evaluate('canvas.width * 3 === canvas.height * 5'), true);
+    assert.ok(await evaluate('Math.abs(ctx.getTransform().a * 1200 - canvas.width) < 0.001'));
+    assert.equal(await evaluate('ctx.getImageData(0, 0, 1, 1).data[3]'), 255);
     assert.deepEqual(fatal, [], 'browser JavaScript exceptions');
     process.stdout.write(JSON.stringify({ cases: 55, profiles: 6, result: 'passed', screenshots: output }) + '\n');
     await call('Target.closeTarget', { targetId: target.targetId }, false);
