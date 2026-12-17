@@ -45,26 +45,41 @@ impl AngularScene {
     }
 }
 
-/// Produces true-bearing compass, velocity, retrograde, and available aircraft attitude cues.
+/// Produces true-bearing compass ticks, cardinal numerals, and heading or track bugs.
 /// Magnetic heading alone cannot locate a symbol in the true-north world frame.
-pub fn directions(data: &PanelData) -> AngularScene {
+pub(crate) fn compass_directions(data: &PanelData) -> AngularScene {
     let track = data.true_track_rad();
-    let mut scene = AngularScene {
-        length: 0,
-        strokes: [AngularStroke::default(); 1024],
-    };
-    if live(track) {
-        compass::draw(&mut scene);
-        compass::bug(&mut scene, track.value, false);
-    }
     let true_heading = live(data.heading.value_rad)
         && matches!(
             data.heading.reference,
             HeadingReference::True | HeadingReference::SimLocalTrue
         );
+    let mut scene = AngularScene {
+        length: 0,
+        strokes: [AngularStroke::default(); 1024],
+    };
+    if live(track) || true_heading {
+        compass::draw(&mut scene);
+    }
+    if live(track) {
+        compass::bug(&mut scene, track.value, false);
+    }
     if true_heading {
         compass::bug(&mut scene, data.heading.value_rad.value, true);
     }
+    scene
+}
+
+/// Produces true-bearing compass, velocity, retrograde, and available aircraft attitude cues.
+/// Magnetic heading alone cannot locate a symbol in the true-north world frame.
+pub fn directions(data: &PanelData) -> AngularScene {
+    let track = data.true_track_rad();
+    let mut scene = compass_directions(data);
+    let true_heading = live(data.heading.value_rad)
+        && matches!(
+            data.heading.reference,
+            HeadingReference::True | HeadingReference::SimLocalTrue
+        );
     if live(data.gs_kt) && live(data.vsi_fpm) && live(track) && data.gs_kt.value > 2.0 {
         let horizontal = scale(
             direction(track.value, 0.0),
