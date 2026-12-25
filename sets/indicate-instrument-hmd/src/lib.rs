@@ -8,12 +8,16 @@ mod angular;
 mod layout;
 mod panel;
 mod presentation;
+mod screen;
 mod zones;
 pub use angular::{
     AngularScene, AngularStroke, ViewReference, directions, emit_angular_scene, view_reference,
 };
 pub use layout::{COMPACT_ENTRY_DEGREES, COMPACT_EXIT_DEGREES, use_compact};
 pub use panel::{HMD_DESCRIPTOR, HMD_FRAME, HMD_GLANCE_DESCRIPTOR, HMD_SET};
+pub use screen::{
+    GLANCE_HOLD_MS, ScreenProjection, ScreenView, draw_screen_glance, draw_screen_glance_projected,
+};
 
 pub use panel::draw_hwd;
 pub use presentation::{

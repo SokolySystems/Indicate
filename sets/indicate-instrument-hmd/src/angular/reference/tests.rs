@@ -6,6 +6,7 @@ use indicate_instrument_state::{AircraftState, FreshnessPolicy, Sig, resolve};
 fn unavailable_attitude_yields_a_level_track_frame_without_claiming_aircraft_alignment() {
     let mut data = resolve(&AircraftState::default(), &FreshnessPolicy::default());
     assert_eq!(view_reference(&data).kind, 0);
+    data.rose_basis = indicate_instrument_state::RoseBasis::Track;
     data.track_rad = Sig::valid(core::f32::consts::FRAC_PI_2);
     let frame = view_reference(&data);
     assert_eq!(frame.kind, 1);

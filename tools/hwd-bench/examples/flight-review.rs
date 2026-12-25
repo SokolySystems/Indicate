@@ -5,7 +5,7 @@ use indicate_instrument_descriptor::{
 };
 use indicate_instrument_hmd::{HMD_DESCRIPTOR, HMD_GLANCE_DESCRIPTOR};
 use indicate_instrument_panels::{AUTOFLIGHT_DESCRIPTOR, PFD_DESCRIPTOR};
-use indicate_instrument_raster::{FrameId, FramebufferDims, RenderStatus, render};
+use indicate_instrument_raster::{FrameId, FramebufferDims, RenderStatus, render_preview};
 use indicate_instrument_scene::{
     SceneWriter,
     angular::{AngularSceneWriter, MAX_ANGULAR_SCENE_BYTES},
@@ -90,11 +90,12 @@ fn export(directory: &Path, panel: &PanelDescriptor) -> Result<(), Error> {
     let length = writer.finish();
     let (width, height) = (frame.width as u32, frame.height as u32);
     let mut pixels = vec![0; (width * height * 4) as usize];
-    let report = render(
+    let report = render_preview(
         &scene[..length],
         &mut pixels,
         FramebufferDims::tight(width, height),
         FrameId::default(),
+        &mut vec![[0; 3]; (width * height) as usize],
     )
     .map_err(|error| Error::Raster {
         panel: panel.id,

@@ -18,6 +18,7 @@ pub struct ViewReference {
 
 /// Resolves a panel reference without substituting track for measured aircraft attitude.
 pub fn view_reference(data: &PanelData) -> ViewReference {
+    let track = data.true_track_rad();
     let aircraft = live(data.heading.value_rad)
         && matches!(
             data.heading.reference,
@@ -25,7 +26,7 @@ pub fn view_reference(data: &PanelData) -> ViewReference {
         )
         && live(data.pitch_rad)
         && live(data.roll_rad);
-    if !aircraft && !live(data.track_rad) {
+    if !aircraft && !live(track) {
         return ViewReference::default();
     }
     let (heading, pitch, roll) = if aircraft {
@@ -35,7 +36,7 @@ pub fn view_reference(data: &PanelData) -> ViewReference {
             data.roll_rad.value,
         )
     } else {
-        (data.track_rad.value, 0.0, 0.0)
+        (track.value, 0.0, 0.0)
     };
     if ![heading, pitch, roll].iter().all(|v| v.is_finite()) {
         return ViewReference::default();

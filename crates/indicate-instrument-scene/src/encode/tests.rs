@@ -176,3 +176,35 @@ fn unknown_opcode_is_skipped_not_fatal() {
     assert_eq!(*cmds.get(1), Cmd::Unknown { opcode: 0x7f });
     assert_eq!(*cmds.get(2), Cmd::Restore);
 }
+
+#[test]
+fn fitting_scales_distances_but_preserves_angles_and_layer_isolation() {
+    let mut buf = [0; 512];
+    let mut w = SceneWriter::new(&mut buf).expect("writer");
+    assert_eq!(
+        w.fit([1.0, 0.0], [100.0; 2]),
+        Err(SceneError::InvalidGeometry)
+    );
+    w.fit([100.0; 2], [300.0, 200.0]).expect("fit");
+    w.begin_layer(LayerId::Background).expect("layer");
+    w.translate(4.0, 6.0).expect("translation");
+    w.rotate(1.0).expect("rotation");
+    w.arc(2.0, 3.0, 5.0, 1.0, 0.5).expect("arc");
+    w.end_layer(LayerId::Background).expect("end");
+    assert_eq!(w.fit([1.0; 2], [1.0; 2]), Err(SceneError::InvalidGeometry));
+    let n = w.finish();
+    let cmds = decode_all(&buf[..n]);
+    assert!(matches!(cmds.get(2), Cmd::Translate { x: 50.0, y: 0.0 }));
+    assert!(matches!(cmds.get(3), Cmd::Translate { x: 8.0, y: 12.0 }));
+    assert!(matches!(cmds.get(4), Cmd::Rotate { radians: 1.0 }));
+    assert!(matches!(
+        cmds.get(5),
+        Cmd::Arc {
+            cx: 4.0,
+            cy: 6.0,
+            r: 10.0,
+            start: 1.0,
+            sweep: 0.5
+        }
+    ));
+}

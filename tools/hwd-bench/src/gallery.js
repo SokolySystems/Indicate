@@ -68,6 +68,16 @@ function reviewZones(profile) {
     ctx.fillText(profile.mission ? 'MISSION RESERVATION AVAILABLE' : 'MISSION CONTENT SUPPRESSED', 900, 670);
     ctx.restore();
 }
+// Keep the projection in logical coordinates. Bound the backing store during head sweeps.
+function resizePreview() {
+    const density = Math.max(2, window.devicePixelRatio);
+    const units = Math.min(720, Math.max(240, Math.ceil(canvas.getBoundingClientRect().width * density / 5)));
+    if (canvas.width === units * 5) return;
+    canvas.width = units * 5;
+    canvas.height = units * 3;
+    ctx.setTransform(canvas.width / 1200, 0, 0, canvas.height / 720, 0, 0);
+    draw();
+}
 function draw(now = performance.now()) {
     const c = cases[current], profile = c.profiles[Number(document.querySelector('#profile').value) || 0];
     const angles = inputs.map(x => Number(x.value)), head = basis(...angles);
@@ -143,3 +153,6 @@ function animate(t) {
 }
 requestAnimationFrame(animate);
 select(Math.min(cases.length-1, Math.max(0, Number(location.hash.slice(1)) || 0)));
+new ResizeObserver(resizePreview).observe(canvas);
+window.addEventListener('resize', resizePreview);
+resizePreview();

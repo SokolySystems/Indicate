@@ -19,7 +19,7 @@ use std::path::PathBuf;
 
 use indicate_instrument_conformance::{AdmissionError, admit};
 use indicate_instrument_panels::{BUILTIN_CRITICALITY_BANDS, BUILTIN_PANELS, BUILTIN_SCENE_DIGEST};
-use indicate_instrument_raster::{FrameId, FramebufferDims, RenderStatus, render};
+use indicate_instrument_raster::{FrameId, FramebufferDims, RenderStatus, render, render_preview};
 use indicate_instrument_registry::{
     CANONICAL_STATES, CompositionError, DesignFrame, DrawContext, EMPTY_CONFIG, PanelDrawError,
     Registry, RegistryError, RenderSpace, SceneTarget, composition_digest, scene_digest,
@@ -120,7 +120,14 @@ fn main() -> Result<(), BenchError> {
         };
         for state in CANONICAL_STATES {
             for frame in canonical_frames {
-                let pixels = rasterize(panel, state.id, (state.build)(), *frame, &mut scratch)?;
+                let pixels = rasterize(
+                    panel,
+                    state.id,
+                    (state.build)(),
+                    *frame,
+                    &mut scratch,
+                    out_dir.is_some(),
+                )?;
                 rasterized += 1;
                 if let Some(dir) = &out_dir {
                     write_ppm(dir, panel.id, state.id, *frame, &pixels)?;
@@ -191,6 +198,7 @@ fn rasterize(
     state: indicate_instrument_state::AircraftState,
     frame: DesignFrame,
     scratch: &mut [u8],
+    preview: bool,
 ) -> Result<Vec<u8>, BenchError> {
     let data = resolve(&state, &FreshnessPolicy::default());
     let ctx = DrawContext::new(&data).with_config(EMPTY_CONFIG);
@@ -213,12 +221,14 @@ fn rasterize(
     let used = writer.finish();
     let (w, h) = (frame.width as u32, frame.height as u32);
     let mut framebuffer = vec![0u8; (w * h * 4) as usize];
-    let report = render(
-        scratch.get(..used).unwrap_or(&[]),
-        &mut framebuffer,
-        FramebufferDims::tight(w, h),
-        FrameId::default(),
-    )
+    let scene = scratch.get(..used).unwrap_or(&[]);
+    let dims = FramebufferDims::tight(w, h);
+    let report = if preview {
+        let mut sums = vec![[0; 3]; (w * h) as usize];
+        render_preview(scene, &mut framebuffer, dims, FrameId::default(), &mut sums)
+    } else {
+        render(scene, &mut framebuffer, dims, FrameId::default()).map_err(Into::into)
+    }
     .map_err(|_| BenchError::Raster {
         panel: panel.id,
         state: state_id,

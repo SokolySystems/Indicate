@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use indicate_host::{Host, HostConfig, HostError, failure_page};
 use indicate_instrument_descriptor::EMPTY_CONFIG;
 use indicate_instrument_panels::{BUILTIN_FRAME, PFD_DESCRIPTOR};
-use indicate_instrument_raster::{FrameId, FramebufferDims, RasterError, render};
+use indicate_instrument_raster::{FrameId, FramebufferDims, PreviewError, render_preview};
 use indicate_intent::{Intent, IntentStamp, Request};
 use indicate_source_xplane::intents::dref_for;
 use indicate_source_xplane::snapshot::SourceFault;
@@ -52,7 +52,7 @@ enum SourceError {
     #[error("host: {0}")]
     Host(#[from] HostError),
     #[error("raster: {0}")]
-    Raster(#[from] RasterError),
+    Raster(#[from] PreviewError),
 }
 
 struct Args {
@@ -285,7 +285,7 @@ fn write_frame(
 ) -> Result<(), SourceError> {
     let (w, h) = (BUILTIN_FRAME.width as u32, BUILTIN_FRAME.height as u32);
     let mut pixels = vec![0u8; (w * h * 4) as usize];
-    render(
+    render_preview(
         scene,
         &mut pixels,
         FramebufferDims::tight(w, h),
@@ -293,6 +293,7 @@ fn write_frame(
             frame_generation: 0,
             render_generation,
         },
+        &mut vec![[0; 3]; (w * h) as usize],
     )?;
     let mut ppm = format!("P6\n{w} {h}\n255\n").into_bytes();
     for px in pixels.as_chunks::<4>().0 {

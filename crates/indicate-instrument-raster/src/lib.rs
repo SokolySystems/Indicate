@@ -22,8 +22,8 @@
 //!   never composites against itself.
 //!
 //! # Rasterization contract
-//! - Coverage is sampled at pixel centers `(x + 0.5, y + 0.5)` with no
-//!   anti-aliasing: a pixel is wholly inside or wholly outside a shape.
+//! - [`render`] samples each pixel at its center.
+//!   [`render_preview`] uses four samples per pixel for anti-aliasing.
 //! - Every device coordinate is snapped once to Q8.8 fixed point (1/256 px)
 //!   as it leaves the affine transform; that is the single quantization
 //!   boundary, so a frame does not depend on transform rounding beyond it.
@@ -46,7 +46,7 @@
 //! - Non-finite coordinates or transforms, out-of-range coordinates,
 //!   over-budget shapes, and stack overflow are typed [`RasterError`]s; a
 //!   NaN or infinity is never painted.
-//! - Any error raised after the framebuffer geometry is accepted spoils the
+//! - Errors after framebuffer and preview scratch validation spoil the
 //!   whole frame — opaque black plus a red diagonal cross drawn by direct
 //!   writes that cannot fail — so no plausible old frame survives a failure.
 //!   Framebuffer-geometry errors leave the buffer untouched.
@@ -76,6 +76,7 @@ mod curve;
 mod error;
 mod fixed;
 mod paint;
+mod preview;
 mod raster;
 mod report;
 mod state;
@@ -87,14 +88,9 @@ mod transform;
 
 pub use composition::{CompositionInputs, render_composition, render_composition_with_faces};
 pub use error::RasterError;
+pub use preview::{PreviewError, render_preview};
 pub use raster::{render, render_with_faces};
-pub use report::{FrameId, FramebufferDims, RenderReport, RenderStatus, RenderWork};
-
-/// Largest framebuffer dimension accepted per axis, in pixels.
-pub const MAX_DIMENSION: u32 = 4096;
-
-/// Largest vertex count a single polyline or polygon command may paint.
-pub const MAX_POLYGON_VERTICES: usize = 512;
-
-/// Worst-case frame size in bytes: a [`MAX_DIMENSION`]-square RGBA8 frame.
-pub const WORST_CASE_FRAME_BYTES: usize = MAX_DIMENSION as usize * MAX_DIMENSION as usize * 4;
+pub use report::{
+    FrameId, FramebufferDims, MAX_DIMENSION, MAX_POLYGON_VERTICES, RenderReport, RenderStatus,
+    RenderWork, WORST_CASE_FRAME_BYTES,
+};

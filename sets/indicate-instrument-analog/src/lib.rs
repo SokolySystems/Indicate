@@ -22,6 +22,7 @@ mod build;
 mod descriptors;
 mod face;
 mod gauges;
+pub mod general_aviation;
 mod law;
 mod moving;
 mod outline;

@@ -124,3 +124,12 @@ impl RenderWork {
             && self.composites <= budget.composites
     }
 }
+
+/// Largest framebuffer dimension accepted per axis, in pixels.
+pub const MAX_DIMENSION: u32 = 4096;
+
+/// Largest vertex count a single polyline or polygon command may paint.
+pub const MAX_POLYGON_VERTICES: usize = 512;
+
+/// Worst-case frame size in bytes: a [`MAX_DIMENSION`]-square RGBA8 frame.
+pub const WORST_CASE_FRAME_BYTES: usize = MAX_DIMENSION as usize * MAX_DIMENSION as usize * 4;

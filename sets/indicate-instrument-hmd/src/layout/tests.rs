@@ -5,6 +5,7 @@ use indicate_instrument_state::{AircraftState, FreshnessPolicy, Sig, resolve};
 fn head_cones_hysteresis_and_unusual_attitude_share_one_policy() {
     let mut data = resolve(&AircraftState::default(), &FreshnessPolicy::default());
     assert!(use_compact(&data, 1.0, false));
+    data.rose_basis = indicate_instrument_state::RoseBasis::Track;
     data.track_rad = Sig::valid(0.0);
     assert!(!use_compact(&data, 1.0, false));
     let between = libm::cosf(31_f32.to_radians());

@@ -134,7 +134,7 @@ impl DeviationScaleProfile {
 /// Meters per dot for a width at the outer dot. A width that is not a
 /// positive finite number has none.
 fn per_dot(width_m: f32) -> Option<f32> {
-    (width_m.is_finite() && width_m > 0.0).then(|| width_m / OUTER_DOT)
+    (width_m.is_finite() && width_m > 0.0).then_some(width_m / OUTER_DOT)
 }
 
 /// Solution qualities this build can present. Unusable, and any coding
@@ -251,7 +251,7 @@ fn lateral_dots(lateral_deviation_m: f32, m_per_dot: f32) -> f32 {
 fn vertical_dots(vertical_deviation_m: f32, m_per_dot: f32) -> Option<f32> {
     vertical_deviation_m
         .is_finite()
-        .then(|| vertical_deviation_m / m_per_dot)
+        .then_some(vertical_deviation_m / m_per_dot)
 }
 
 #[cfg(test)]

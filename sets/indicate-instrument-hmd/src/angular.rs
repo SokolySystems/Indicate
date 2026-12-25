@@ -45,28 +45,44 @@ impl AngularScene {
     }
 }
 
-/// Produces true-bearing compass, velocity, retrograde, and available aircraft attitude cues.
+/// Produces true-bearing compass ticks, cardinal numerals, and heading or track bugs.
 /// Magnetic heading alone cannot locate a symbol in the true-north world frame.
-pub fn directions(data: &PanelData) -> AngularScene {
-    let mut scene = AngularScene {
-        length: 0,
-        strokes: [AngularStroke::default(); 1024],
-    };
-    if live(data.track_rad) {
-        compass::draw(&mut scene);
-        compass::bug(&mut scene, data.track_rad.value, false);
-    }
+pub(crate) fn compass_directions(data: &PanelData) -> AngularScene {
+    let track = data.true_track_rad();
     let true_heading = live(data.heading.value_rad)
         && matches!(
             data.heading.reference,
             HeadingReference::True | HeadingReference::SimLocalTrue
         );
+    let mut scene = AngularScene {
+        length: 0,
+        strokes: [AngularStroke::default(); 1024],
+    };
+    if live(track) || true_heading {
+        compass::draw(&mut scene);
+    }
+    if live(track) {
+        compass::bug(&mut scene, track.value, false);
+    }
     if true_heading {
         compass::bug(&mut scene, data.heading.value_rad.value, true);
     }
-    if live(data.gs_kt) && live(data.vsi_fpm) && live(data.track_rad) && data.gs_kt.value > 2.0 {
+    scene
+}
+
+/// Produces true-bearing compass, velocity, retrograde, and available aircraft attitude cues.
+/// Magnetic heading alone cannot locate a symbol in the true-north world frame.
+pub fn directions(data: &PanelData) -> AngularScene {
+    let track = data.true_track_rad();
+    let mut scene = compass_directions(data);
+    let true_heading = live(data.heading.value_rad)
+        && matches!(
+            data.heading.reference,
+            HeadingReference::True | HeadingReference::SimLocalTrue
+        );
+    if live(data.gs_kt) && live(data.vsi_fpm) && live(track) && data.gs_kt.value > 2.0 {
         let horizontal = scale(
-            direction(data.track_rad.value, 0.0),
+            direction(track.value, 0.0),
             data.gs_kt.value * (1852.0 / 3600.0),
         );
         if let Some(velocity) = normalized(add(

@@ -84,7 +84,9 @@ impl<'a> Surface<'a> {
                 min_bytes: min_row,
             });
         }
-        let need = (dims.height as usize - 1) * stride + min_row;
+        let need = (dims.height as usize - 1)
+            .saturating_mul(stride)
+            .saturating_add(min_row);
         if pixels.len() < need {
             return Err(RasterError::FramebufferTooSmall {
                 need,
@@ -132,6 +134,14 @@ impl<'a> Surface<'a> {
                 row.fill(0);
             }
         }
+    }
+
+    pub(crate) fn pixels_mut(&mut self) -> impl Iterator<Item = &mut [u8; 4]> {
+        let row_bytes = self.width as usize * 4;
+        self.pixels
+            .chunks_mut(self.stride)
+            .take(self.height as usize)
+            .flat_map(move |row| row[..row_bytes].as_chunks_mut::<4>().0.iter_mut())
     }
 
     /// Counts one pixel-center coverage evaluation.
