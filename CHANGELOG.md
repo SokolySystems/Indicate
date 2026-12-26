@@ -43,7 +43,30 @@ Entries are newest first, and the tag's message repeats the same five
 values so `git show <tag>` answers the question without a checkout.
 `CONTRIBUTING.md` has the release steps.
 
-## [Unreleased]
+## [0.14.0] — 2026-12-26
+
+The altitude readout can be read while its digits roll
+([#125](https://github.com/SokolySystems/Indicate/issues/125)).
+
+- **A gap parts the rolling faces.** The next face follows at 1.4 digit
+  heights. It followed at 1.0, and the lower half of the old digit sat
+  on the upper half of the new one. Each rolling window is now 1.8 digit
+  heights high and stays inside the box.
+- **Digits that a carry leaves alone stand still.** From 1,290 ft to
+  1,300 ft, the thousands do not move.
+- **A shorter number keeps to the right.** 9,980 ft reads `9980`. It
+  read `99 80`, with a hole.
+- **The PFD emits one more clip window when only some digits roll.** The
+  position of each digit is still a function of the altitude value only.
+
+`raster::tests::readout_roll` checks the painted picture. It fails when
+no dark gap parts the two faces halfway through a roll.
+
+The corpus moves to 10 because both built-in PFD drum fixtures re-render.
+The composition digest, the screen-composition digest, and the PFD raster
+baseline move with the paint.
+
+This release also contains:
 
 - **The light-aircraft set gains a direction finder and marker lamps.**
   `adf` has a slaved card and a bearing pointer. The pointer stays at 90
@@ -56,6 +79,16 @@ values so `git show <tag>` answers the question without a checkout.
   approach label row reads `LNAV BLND`, and `DGRD` or `EXCL` draws
   beneath it in the caution color. One long line reached past the gap in
   a pitch-ladder bar. No contract value moves.
+
+| Value | This release |
+|---|---|
+| State ABI | 11 |
+| Scene format | 1 |
+| Corpus | 10 |
+| Composition digest | `7e1a232250e61b9707b51380abb74aa313ce1b165bca17a31d6dc2059e4f95fa` |
+| Panel set | `pfd`, `hsi`, `autoflight`, `monitor` |
+
+Panel set changed since the previous release: no.
 
 ## [0.13.0] — 2026-11-12
 

@@ -23,6 +23,13 @@ const STEP_FT: f32 = 20.0;
 const PAIR_CYCLE_FT: f32 = 100.0;
 /// Text line of the pointed readout box interior.
 const CENTER_Y: f32 = 180.0;
+/// Distance from one face to the next, in digit heights. The part above
+/// one is the gap between them: without it, the lower half of the old
+/// digit sits on the upper half of the new one and neither can be read.
+pub(super) const FACE_PITCH: f32 = 1.4;
+/// Height of a rolling window, in digit heights: the tallest that shows
+/// a parked face alone.
+const WINDOW_HEIGHT: f32 = 2.0 * FACE_PITCH - 1.0;
 /// The pair faces in drum order.
 const PAIRS: [&str; 5] = ["00", "20", "40", "60", "80"];
 
@@ -37,8 +44,9 @@ pub(super) struct Drum {
     /// The upper column's roll toward `upper + 1`: 0 while parked,
     /// moving only through the pair's 80→00 step.
     ///
-    /// The whole upper number rolls as one, so every digit that changes
-    /// at the boundary carries together. A per-digit carry would have to
+    /// Every digit of the upper number that changes at the boundary
+    /// carries together, and the others stand still. A separate roll for
+    /// each digit would have to
     /// roll the hundreds at each hundred, the thousands only when the
     /// hundreds is 9, and so on; a static upper number would snap while
     /// the pair rolled, and 999 ft would read as 000 for the last twenty
@@ -113,18 +121,23 @@ pub(super) fn draw(
         x += nominal_text_width(size, sign.chars().count());
     }
     if drum.upper_drawn {
-        x = roll_window(
-            scene,
-            group,
-            x,
-            size,
-            Faces {
-                cols: upper_cols,
-                cur: upper.as_str(),
-                next: upper_next.as_str(),
-                roll: drum.upper_roll,
-            },
-        )?;
+        let (still, cur, next) = if drum.upper_roll > 0.0 {
+            split_carry(upper.as_str(), upper_next.as_str())
+        } else {
+            (upper.as_str(), "", "")
+        };
+        let rolling_cols = cur.len().max(next.len());
+        // A column reserved for a wider successor stays blank until the
+        // carry, on the left, where the new digit arrives.
+        x += nominal_text_width(size, upper_cols - still.len() - rolling_cols);
+        x = still_window(scene, group, x, size, still)?;
+        let faces = Faces {
+            cols: rolling_cols,
+            cur,
+            next,
+            roll: drum.upper_roll,
+        };
+        x = roll_window(scene, group, x, size, faces)?;
     }
     roll_window(
         scene,
@@ -151,10 +164,60 @@ struct Faces<'a> {
     roll: f32,
 }
 
-/// One clipped digit window: the current face centered on the text line
-/// and the next one pitch below, the strip scrolled up by `roll` of a
-/// pitch. The drum rolls the magnitude, so the strip climbs as the
-/// magnitude grows, in both signs. Returns the next column's left edge.
+/// Splits a carry from `cur` to `next` into the leading digits that both
+/// share, which stand still, and the changing rest of each. A carry that
+/// adds a digit moves every column, so nothing stands still.
+fn split_carry<'a>(cur: &'a str, next: &'a str) -> (&'a str, &'a str, &'a str) {
+    let shared = if cur.len() == next.len() {
+        cur.bytes()
+            .zip(next.bytes())
+            .take_while(|(a, b)| a == b)
+            .count()
+    } else {
+        0
+    };
+    let (still, leaving) = cur.split_at(shared);
+    (still, leaving, next.split_at(shared).1)
+}
+
+/// Opens the clipped window of the columns from `x` to `right`.
+fn open_window(
+    scene: &mut SceneWriter<'_>,
+    x: f32,
+    right: f32,
+    size: f32,
+) -> Result<(), SceneError> {
+    let height = WINDOW_HEIGHT * size;
+    scene.save()?;
+    scene.clip_rect(x, CENTER_Y - height / 2.0, right - x, height)
+}
+
+/// Digits that do not roll, in a window of their own. Returns the next
+/// column's left edge.
+fn still_window(
+    scene: &mut SceneWriter<'_>,
+    group: u8,
+    x: f32,
+    size: f32,
+    digits: &str,
+) -> Result<f32, SceneError> {
+    if digits.is_empty() {
+        return Ok(x);
+    }
+    let right = x + nominal_text_width(size, digits.len());
+    open_window(scene, x, right, size)?;
+    let cx = (x + right) / 2.0;
+    scene.text_attributed(group, cx, CENTER_Y, size, Anchor::CENTER, digits)?;
+    scene.restore()?;
+    Ok(right)
+}
+
+/// One clipped digit window: the current face and the next one
+/// [`FACE_PITCH`] below it, the strip scrolled up by `roll` of a pitch.
+/// The drum rolls the magnitude, so the strip climbs as the magnitude
+/// grows, in both signs. A face with fewer digits than the window has
+/// columns keeps to the right, where its units belong. Returns the next
+/// column's left edge.
 fn roll_window(
     scene: &mut SceneWriter<'_>,
     group: u8,
@@ -162,26 +225,19 @@ fn roll_window(
     size: f32,
     faces: Faces<'_>,
 ) -> Result<f32, SceneError> {
-    let w = nominal_text_width(size, faces.cols);
-    scene.save()?;
-    scene.clip_rect(x, CENTER_Y - size / 2.0, w, size)?;
-    let cx = x + w / 2.0;
-    scene.text_attributed(
-        group,
-        cx,
-        CENTER_Y - faces.roll * size,
-        size,
-        Anchor::CENTER,
-        faces.cur,
-    )?;
-    scene.text_attributed(
-        group,
-        cx,
-        CENTER_Y + (1.0 - faces.roll) * size,
-        size,
-        Anchor::CENTER,
-        faces.next,
-    )?;
+    if faces.cols == 0 {
+        return Ok(x);
+    }
+    let right = x + nominal_text_width(size, faces.cols);
+    open_window(scene, x, right, size)?;
+    let pitch = FACE_PITCH * size;
+    for (digits, y) in [
+        (faces.cur, CENTER_Y - faces.roll * pitch),
+        (faces.next, CENTER_Y + (1.0 - faces.roll) * pitch),
+    ] {
+        let cx = right - nominal_text_width(size, digits.len()) / 2.0;
+        scene.text_attributed(group, cx, y, size, Anchor::CENTER, digits)?;
+    }
     scene.restore()?;
-    Ok(x + w)
+    Ok(right)
 }

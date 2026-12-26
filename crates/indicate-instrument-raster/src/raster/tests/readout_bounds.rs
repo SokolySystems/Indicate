@@ -79,7 +79,7 @@ fn state_at(alt_ft: f32, ias_kt: f32) -> AircraftState {
     state
 }
 
-fn pfd_scene(alt_ft: f32, ias_kt: f32) -> Vec<u8> {
+pub(super) fn pfd_scene(alt_ft: f32, ias_kt: f32) -> Vec<u8> {
     let data = resolve(&state_at(alt_ft, ias_kt), &FreshnessPolicy::default());
     let mut buf = std::vec![0u8; MAX_SCENE_BYTES];
     let mut writer = SceneWriter::new(&mut buf).expect("writer");

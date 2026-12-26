@@ -6,10 +6,10 @@
   "sceneFormatVersion": 1,
   "corpus": {
     "path": "crates/indicate-instrument-scene/corpus/scene-conformance-corpus.json",
-    "version": 9,
-    "sha256": "dcd67f6cc789bb17199caeb364a67fbaaa211f32de5353d50eaffa989e846b2b"
+    "version": 10,
+    "sha256": "03384dd4f471abc9dbea4b94af34cfda46f9320f0ab546f4ee5b7974e3badad7"
   },
-  "compositionDigest": "c639c802936cc753bd8326fca34495fe16634c0a78313d4830bcd35616c588ba",
+  "compositionDigest": "7e1a232250e61b9707b51380abb74aa313ce1b165bca17a31d6dc2059e4f95fa",
   "screenComposition": {
     "fixture": "tools/instrument-bench",
     "screen": { "width": 960, "height": 720 },
@@ -18,10 +18,10 @@
       { "panel": "hsi", "x": 480, "y": 0, "width": 480, "height": 360 },
       { "panel": "monitor", "x": 0, "y": 360, "width": 480, "height": 360 }
     ],
-    "digest": "12a6330734017d1210301d1f4eb112cdef28d1f682d97f389bd1e69e43fdf8f2"
+    "digest": "8977a669e6e283dc19fbc9ae320f86652ef761e8aaddb346057cd2cef40ebfa6"
   },
   "rasterBaselines": [
-    { "panel": "pfd", "frame": { "width": 480, "height": 360 }, "sha256": "f4298c93891de5db18f439d56134f2162e97a03528b922b279fa3ae7612c8411" },
+    { "panel": "pfd", "frame": { "width": 480, "height": 360 }, "sha256": "b21252b27232ae791357650e85d58fc7042f911b57d511da991929eab4482438" },
     { "panel": "hsi", "frame": { "width": 480, "height": 360 }, "sha256": "5759b6a0c1f288f9ca38af2184cbbd393ce3a7653667481080a68a87a05a74e7" },
     { "panel": "autoflight", "frame": { "width": 480, "height": 360 }, "sha256": "943b82a02a5e6e4080359cb794b5956a2342da7034d8e2f4f1c6cfb6f95b5fcf" },
     { "panel": "monitor", "frame": { "width": 480, "height": 360 }, "sha256": "40f44383f3ad46a0bbd65f04afc1d80fb9d94c11acff8dc66edbfcf7b8fa4c01" }

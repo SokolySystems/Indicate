@@ -243,7 +243,7 @@ pub const PFD_DESCRIPTOR: PanelDescriptor = PanelDescriptor {
     // (REN-03).
     raster_baselines: &[(
         BUILTIN_FRAME,
-        "f4298c93891de5db18f439d56134f2162e97a03528b922b279fa3ae7612c8411",
+        "b21252b27232ae791357650e85d58fc7042f911b57d511da991929eab4482438",
     )],
     draw: draw_pfd_panel,
 };
@@ -396,7 +396,7 @@ pub const ALL_SETS: &[PanelSet] = &[BUILTIN_SET, CONFIG_SET];
 /// value moves once per deliberate contract change, re-pinned with a
 /// review note saying why.
 pub const BUILTIN_SCENE_DIGEST: &str =
-    "c639c802936cc753bd8326fca34495fe16634c0a78313d4830bcd35616c588ba";
+    "7e1a232250e61b9707b51380abb74aa313ce1b165bca17a31d6dc2059e4f95fa";
 
 pub use criticality_bands::BUILTIN_CRITICALITY_BANDS;
 pub use supplementary::{

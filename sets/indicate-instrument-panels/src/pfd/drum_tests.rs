@@ -7,10 +7,10 @@
 use std::string::String;
 use std::vec::Vec;
 
-use indicate_instrument_scene::{Cmd, SceneCmds};
+use indicate_instrument_scene::{Cmd, SceneCmds, nominal_text_width};
 use indicate_instrument_state::{GroupId, Sig, SignalStatus};
 
-use super::drum::{Drum, drum_of};
+use super::drum::{Drum, FACE_PITCH, drum_of};
 use super::tests::{PfdConfig, flying, render};
 
 /// The claim the readout's numerals ride under the fixture's
@@ -174,7 +174,7 @@ fn a_mid_roll_altitude_paints_two_scrolled_pair_faces() {
         "symmetric scroll"
     );
     assert!(
-        (next.y - cur.y - cur.size).abs() < 1e-3,
+        (next.y - cur.y - FACE_PITCH * cur.size).abs() < 1e-3,
         "one pitch between faces"
     );
     assert!(cur.y < TEXT_Y, "climbing scrolls the parked face up");
@@ -287,5 +287,41 @@ fn completing_a_carry_advances_the_reading_by_one_step() {
         // wrapped to 00.
         let incoming = (d.upper + 1) * 100;
         assert_eq!(incoming, parked + 20, "at {ft} ft: {d:?}");
+    }
+}
+
+/// Only the digits that a carry changes roll. The others stand on the
+/// text line, once.
+#[test]
+fn digits_that_a_carry_leaves_alone_stand_still() {
+    let readout = readout_runs(&scene_at(1290.0));
+    let still = of(&readout, "1");
+    assert_eq!(still.len(), 1, "the thousands stand: {readout:?}");
+    assert_eq!(still[0].y, TEXT_Y);
+    assert_eq!(still[0].claim, Some(CLAIM));
+    let (leaving, arriving) = (of(&readout, "2"), of(&readout, "3"));
+    assert_eq!((leaving.len(), arriving.len()), (1, 1), "{readout:?}");
+    assert!(leaving[0].y < TEXT_Y && arriving[0].y > TEXT_Y);
+    assert_eq!(leaving[0].x, arriving[0].x, "one column, one x");
+}
+
+/// The hundreds keep their place beside the pair when a carry adds a
+/// digit, before it as during it.
+#[test]
+fn a_shorter_number_keeps_to_the_right_of_its_columns() {
+    let gap = |ft: f32, upper: &str| {
+        let readout = readout_runs(&scene_at(ft));
+        let (upper, pair) = (of(&readout, upper)[0], of(&readout, "80")[0]);
+        (pair.x - upper.x) / upper.size
+    };
+    for (parked, rolling, upper) in [(980.0, 990.0, "9"), (9980.0, 9990.0, "99")] {
+        // Two digits of the pair and those of the number: the centres
+        // lie half of all columns apart.
+        let columns = (upper.len() + 2) as f32;
+        let expected = nominal_text_width(1.0, 2) * columns / 4.0;
+        for ft in [parked, rolling] {
+            let found = gap(ft, upper);
+            assert!((found - expected).abs() < 1e-3, "{ft} ft: {found}");
+        }
     }
 }
