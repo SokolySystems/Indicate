@@ -68,6 +68,7 @@ const REQUIRED_GROUPS: GroupSet = GroupSet::of(&[
     GroupId::Altitude,
     GroupId::Attitude,
     GroupId::Heading,
+    GroupId::Dynamics,
     GroupId::SpeedPresentation,
 ]);
 
@@ -273,8 +274,13 @@ pub fn draw_hud(
         HudMode::Repeater => repeater::draw(data, &layout, scene)?,
     }
     scene.end_layer(LayerId::Attitude)?;
+    let footer = annunciation::Footer::new(data, context, mode, &camera);
     scene.begin_layer(LayerId::Tapes)?;
     readout::draw(data, context, &layout, scene)?;
+    let (center, scale) = footer.dynamics_position(&layout);
+    indicate_instrument_symbology::flight::dynamics::draw_overlay(
+        scene, data, center, scale, HUD_GREEN,
+    )?;
     scene.end_layer(LayerId::Tapes)?;
     let runway = context.approach.as_ref().filter(|r| r.usable());
     let combat = context.profile == HudProfile::Screen;
@@ -296,7 +302,7 @@ pub fn draw_hud(
         }
         scene.end_layer(LayerId::Guidance)?;
     }
-    annunciation::draw(data, context, mode, alerts, &layout, scene)
+    annunciation::draw(data, context, mode, footer, alerts, &layout, scene)
 }
 
 /// Strokes a polyline twice: a dark halo for contrast, then the symbol colour.

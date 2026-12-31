@@ -357,11 +357,13 @@ dependencies = [
  "indicate-frames",
  "indicate-instrument-conformance",
  "indicate-instrument-descriptor",
+ "indicate-instrument-raster",
  "indicate-instrument-registry",
  "indicate-instrument-scene",
  "indicate-instrument-state",
  "indicate-instrument-symbology",
  "libm",
+ "sha2",
 ]
 
 [[package]]

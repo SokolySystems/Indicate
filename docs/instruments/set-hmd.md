@@ -43,6 +43,14 @@ display context: the display role, the task, the detail level, and the
 visibility evidence for another flight display. Missing, stale,
 degraded, or failed visibility evidence cannot authorize blanking.
 
+## Turn rate and slip ball
+
+The head-worn display draws the turn scale and slip ball below the heading and track readouts.
+Glance uses the compact scale. Flight display blanking removes both cues.
+Each cue uses its own signal from the `Dynamics` group under [`AIR-OUT-013`](requirements.md#air-out-013).
+The display omits each unavailable cue without a flag.
+Invalid attitude or unusual attitude removes both cues.
+
 ## Modes and failure presentation
 
 - **Unusual attitude.** The set applies the shared unusual-attitude
@@ -77,6 +85,10 @@ and host context. A head turn changes the projection of the world cues
 and never the measured attitude or the flight-director errors.
 
 ## Verification
+
+- [`AIR-OUT-013`](requirements.md#air-out-013) maps to
+  [`overlay_dynamics`](../../tools/xtask/tests/overlay_dynamics.rs).
+  The scene tests check direction, limits, zero, signal loss, recovery and fixed placement.
 
 - Admission: `cargo test -p indicate-instrument-hmd` composes the set,
   runs the admission harness, and pins the out-of-frame ink count.

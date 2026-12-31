@@ -328,6 +328,26 @@ invalid, the surface shall remove conformal, contact, and weapon cues and
 identify the loss. A world shown from camera video shall meet
 [`AIR-OUT-006`](#air-out-006) or [`AIR-OUT-007`](#air-out-007) instead.
 
+<a id="air-out-013"></a>
+### AIR-OUT-013 — Display-fixed turn rate and slip ball
+
+The head-up display, glance view and head-worn display shall keep both cues fixed to the display.
+The head-up display shall center both cues below the bank scale when space permits.
+If a warning needs that space, both cues shall move to the lower right.
+Each cue shall require fresh, valid attitude and a fresh, valid signal for that cue.
+The display shall omit an unavailable cue, including its scale or brackets, without a flag.
+Unusual attitude and flight display blanking shall suppress both cues.
+
+The turn bar shall identify the supplied rate as heading rate (`HDG`) or track rate (`TRK`).
+An unknown reference shall suppress the turn cue.
+The bar shall extend right for positive rates.
+The standard rate marks shall indicate ±3 degrees per second.
+The bar shall stop at 73/62 of the distance to a standard rate mark.
+
+The slip ball shall move left for positive lateral specific force along the aircraft's right axis.
+The ball shall move one bracket width per 2 m/s², up to 1.5 widths on either side.
+Only a measured zero shall center the ball.
+
 ## Modes
 
 <a id="air-mode-001"></a>

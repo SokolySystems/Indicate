@@ -3,10 +3,81 @@ use super::*;
 use crate::context::{HudProfile, WeaponMode, WorldSource};
 use indicate_instrument_symbology::annunciation::draw_alert_stack_at;
 
+// Distances from the bottom edge in layout units.
+const IDENTITY_ROW: f32 = 27.0;
+const PATH_ROW: f32 = 44.0;
+const TARGET_ROW: f32 = 59.0;
+const ROW_SIZE: f32 = 11.0;
+
+/// The same warning decisions drive text and the space above it.
+#[derive(Clone, Copy)]
+pub(super) struct Footer {
+    path_unavailable: bool,
+    target: Option<&'static str>,
+}
+
+impl Footer {
+    pub(super) fn new(
+        data: &PanelData,
+        context: &HudContext,
+        mode: HudMode,
+        camera: &Camera,
+    ) -> Self {
+        let conformal = mode == HudMode::Conformal;
+        let attitude = shown_status(data.roll_rad).worst(shown_status(data.pitch_rad));
+        let contacts = !context.targets.contacts().is_empty();
+        let combat_shown = conformal && context.profile == HudProfile::Screen;
+        let target = if !combat_shown && (contacts || context.weapon != WeaponMode::Navigation) {
+            Some("TGT CUES OFF")
+        } else if combat_shown && contacts && !camera.world_basis() {
+            Some("TGT NO TRUE HDG")
+        } else {
+            None
+        };
+        Self {
+            path_unavailable: conformal
+                && attitude.shows_value()
+                && ladder::velocity_ned(data).is_none(),
+            target,
+        }
+    }
+
+    /// Reserve as many warning rows as the frame permits, even when quiet.
+    pub(super) fn dynamics_position(self, layout: &Layout) -> ([f32; 2], f32) {
+        let u = layout.unit;
+        let [cx, cy] = layout.centre;
+        let [_, half_height] = layout.field;
+        // The limited flight path marker extends nine units below the ladder.
+        let top = cy + half_height + 11.0 * u;
+        let occupied = if self.target.is_some() {
+            TARGET_ROW
+        } else if self.path_unavailable {
+            PATH_ROW
+        } else {
+            IDENTITY_ROW
+        };
+        for row in [TARGET_ROW, PATH_ROW, IDENTITY_ROW] {
+            // Allow 1.5 units above the text. Ink spans -7 to +20 around the turn bar.
+            let room = layout.height - (row + ROW_SIZE * 0.5 + 1.5) * u - top;
+            if room >= 27.0 * 0.8 * u && row >= occupied {
+                let scale = if room >= 27.0 * u { u } else { 0.8 * u };
+                return ([cx, top + 7.0 * scale], scale);
+            }
+        }
+        // Keep the lower-right position clear of warning text and the frame edge.
+        let scale = u.min((cx - 92.0 * u) / 184.0);
+        (
+            [cx + 84.0 * u + 73.0 * scale, layout.height - 41.0 * u],
+            scale,
+        )
+    }
+}
+
 pub(super) fn draw(
     data: &PanelData,
     context: &HudContext,
     mode: HudMode,
+    footer: Footer,
     alerts: Option<&AlertOutput>,
     layout: &Layout,
     scene: &mut SceneWriter<'_>,
@@ -19,8 +90,8 @@ pub(super) fn draw(
     if let Some(identity) = identity(context, mode) {
         scene.text(
             cx,
-            bottom - 15.0 * u,
-            layout.text(11.0),
+            layout.height - IDENTITY_ROW * u,
+            layout.text(ROW_SIZE),
             Anchor::CENTER,
             identity,
         )?;
@@ -59,7 +130,7 @@ pub(super) fn draw(
             weapon,
         )?;
     }
-    flags(data, context, mode, layout, scene)?;
+    flags(data, footer, mode, layout, scene)?;
     if let Some(alerts) = alerts {
         let origin = [layout.width - 170.0 * u, 86.0 * u];
         // The stack grows upward from its origin by up to four rows.
@@ -85,7 +156,7 @@ fn identity(context: &HudContext, mode: HudMode) -> Option<&'static str> {
 
 fn flags(
     data: &PanelData,
-    context: &HudContext,
+    footer: Footer,
     mode: HudMode,
     layout: &Layout,
     scene: &mut SceneWriter<'_>,
@@ -107,43 +178,24 @@ fn flags(
     if data.presentation.unusual && attitude.shows_value() {
         unusual_attitude(data, mode == HudMode::Conformal, layout, scene)?;
     }
-    let status_y = layout.height - 44.0 * u;
     scene.fill_color(layout.ink(safety::CAUTION_AMBER))?;
-    let combat = !context.targets.contacts().is_empty() || context.weapon != WeaponMode::Navigation;
-    let combat_shown = mode == HudMode::Conformal && context.profile == HudProfile::Screen;
-    if combat && !combat_shown {
+    if footer.path_unavailable {
         scene.text(
             cx,
-            status_y - 15.0 * u,
-            layout.text(11.0),
+            layout.height - PATH_ROW * u,
+            layout.text(ROW_SIZE),
             Anchor::CENTER,
-            "TGT CUES OFF",
+            "FPM UNAVAILABLE",
         )?;
     }
-    if mode == HudMode::Conformal {
-        if attitude.shows_value() && ladder::velocity_ned(data).is_none() {
-            scene.text(
-                cx,
-                status_y,
-                layout.text(11.0),
-                Anchor::CENTER,
-                "FPM UNAVAILABLE",
-            )?;
-        }
-        let frame = DesignFrame {
-            width: layout.width,
-            height: layout.height,
-        };
-        let world = Camera::new(data, context.projection.value, frame);
-        if combat_shown && !context.targets.contacts().is_empty() && !world.world_basis() {
-            scene.text(
-                cx,
-                status_y - 15.0 * u,
-                layout.text(11.0),
-                Anchor::CENTER,
-                "TGT NO TRUE HDG",
-            )?;
-        }
+    if let Some(label) = footer.target {
+        scene.text(
+            cx,
+            layout.height - TARGET_ROW * u,
+            layout.text(ROW_SIZE),
+            Anchor::CENTER,
+            label,
+        )?;
     }
     Ok(())
 }
