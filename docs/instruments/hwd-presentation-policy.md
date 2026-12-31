@@ -108,6 +108,7 @@ A zone is a content reservation, not an opaque background panel.
 |---|---|---|
 | Automation | x 60–450; y 0–122 | Stable active, armed, engagement, protection, and transition indications |
 | Orientation | Upper center | Datum-qualified heading and track; separate from FMA |
+| Turn rate and slip ball | x 500–740, y 121–155 | Display-fixed cues under [`AIR-OUT-013`](requirements.md#air-out-013) |
 | Alerts | x 840–1170; y 0–122 | Ordered alert stack, overflow, and manager health |
 | Central external view | x 450–750; y 160–335 | No routine status text or opaque task panel |
 | Flight measurements | Left and right side groups | Speed coordinate, limits, altitude datum, and vertical speed |

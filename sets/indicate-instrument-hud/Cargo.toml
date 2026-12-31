@@ -20,3 +20,5 @@ indicate-instrument-symbology.workspace = true
 [dev-dependencies]
 indicate-instrument-conformance.workspace = true
 indicate-instrument-registry.workspace = true
+indicate-instrument-raster.workspace = true
+sha2.workspace = true

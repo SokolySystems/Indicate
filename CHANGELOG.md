@@ -45,6 +45,11 @@ values so `git show <tag>` answers the question without a checkout.
 
 ## [Unreleased]
 
+- **The head-up display and head-worn display add turn rate and a slip ball.**
+  Glance uses the compact layout. Each cue needs fresh, valid data and valid attitude.
+  Unusual attitude removes both cues. An absent slip signal produces no `SLIP` flag.
+  The primary flight display keeps its existing scales and flags. All five contract values stay the same.
+
 - **The light-aircraft set gains a direction finder and marker lamps.**
   `adf` has a slaved card and a bearing pointer. The pointer stays at 90
   degrees without a bearing. `marker-lamps` has the outer, middle and

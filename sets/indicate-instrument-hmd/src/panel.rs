@@ -131,6 +131,14 @@ pub(crate) fn draw_overlay(
             scale::draw(data, plan.detailed, scene)?;
             vertical_speed::draw(data.vsi_fpm, scene)?;
         }
+        // Keep the cues below heading status and above the central view.
+        indicate_instrument_symbology::flight::dynamics::draw_overlay(
+            scene,
+            data,
+            [600.0, 130.0],
+            if compact { 1.0 } else { 1.25 },
+            HUD_GREEN,
+        )?;
     }
     scene.end_layer(LayerId::Tapes)?;
     if !plan.blank_flight {

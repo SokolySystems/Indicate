@@ -154,6 +154,21 @@ labels a conformal frame `SVS`.
 - A surface contact stands on a stem with a ground tick, so it never
   reads as an aircraft.
 
+## Turn rate and slip ball
+
+Both profiles center the turn scale and slip ball below the bank scale.
+The repeater retains these display-fixed cues.
+Frame size determines the space for warnings above the display identification.
+The cues move together to the lower right only when a warning needs that space.
+The display hides both cues during unusual attitude or loss of valid attitude.
+
+The `Dynamics` group supplies two optional signals under [`AIR-OUT-013`](requirements.md#air-out-013).
+The display omits each unavailable cue without a flag.
+The descriptor lists this group in `REQUIRED_GROUPS` because the HUD reads it.
+The admission tests withhold each listed group in turn.
+An application can omit `Dynamics` entirely.
+Its absence causes no admission failure, flag, failure cross or stale indication.
+
 ## Modes and failure presentation
 
 - **Projection loss.** An invalid projection removes the ladder, the
@@ -195,6 +210,11 @@ contacts, and weapon cues are in the host camera frame. Readouts, scales,
 and labels are fixed to the display.
 
 ## Verification
+
+- [`AIR-OUT-013`](requirements.md#air-out-013) maps to
+  [`overlay_dynamics`](../../tools/xtask/tests/overlay_dynamics.rs).
+  The scene tests check direction, limits, zero, signal loss, recovery and warning clearance.
+- [`no_dynamics`](../../sets/indicate-instrument-hud/tests/no_dynamics.rs) compares the screen image without `Dynamics` to the image before these cues.
 
 - Admission: `cargo test -p indicate-instrument-hud` composes both sets
   and admits every panel at each canonical frame with no frame overflow.
@@ -246,7 +266,7 @@ Crate: `indicate-instrument-hud`
 |---|---|
 | Render space | Planar2D |
 | Required layers | Tapes, Annunciation |
-| Required groups | Attitude, Kinematics, Air, Altitude, Heading, SpeedPresentation |
+| Required groups | Attitude, Kinematics, Air, Altitude, Heading, Dynamics, SpeedPresentation |
 | Spatial bounds | 390×390 to 2560×1600, step 1×1, aspect 0.45 to 2.4 |
 | Canonical sizes | 390×390, 844×390, 390×844, 1024×768, 1280×720, 2560×1600 |
 | Underlay | None |
@@ -265,7 +285,7 @@ Crate: `indicate-instrument-hud`
 |---|---|
 | Render space | Planar2D |
 | Required layers | Tapes, Annunciation |
-| Required groups | Attitude, Kinematics, Air, Altitude, Heading, SpeedPresentation |
+| Required groups | Attitude, Kinematics, Air, Altitude, Heading, Dynamics, SpeedPresentation |
 | Spatial bounds | 390×390 to 2560×1600, step 1×1, aspect 0.45 to 2.4 |
 | Canonical sizes | 390×390, 844×390, 390×844, 1024×768, 1280×720, 2560×1600 |
 | Underlay | None |
@@ -282,7 +302,7 @@ Crate: `indicate-instrument-hud`
 |---|---|
 | Render space | Planar2D |
 | Required layers | Tapes, Annunciation |
-| Required groups | Attitude, Kinematics, Air, Altitude, Heading, SpeedPresentation |
+| Required groups | Attitude, Kinematics, Air, Altitude, Heading, Dynamics, SpeedPresentation |
 | Spatial bounds | 390×390 to 2560×1600, step 1×1, aspect 0.45 to 2.4 |
 | Canonical sizes | 390×390, 844×390, 390×844, 1024×768, 1280×720, 2560×1600 |
 | Underlay | None |
