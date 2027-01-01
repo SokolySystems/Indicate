@@ -30,9 +30,9 @@ use crate::{FrameId, FramebufferDims, RasterError, RenderStatus};
 ///
 /// Each covers a different composition shape, because placement, opaque
 /// overlap, and overlay show-through fail in different ways.
-const SIDE_BY_SIDE_HASH: &str = "c12ae03bee761610e22951b92abd8b8cc2d7c4c092033a5c9c4e371390edec05";
-const OPAQUE_INSET_HASH: &str = "affffe53a882956b8b60fe26cbe4a4506ddc89460bf23c54a5a12f1d0c8bb809";
-const OVERLAY_HASH: &str = "31ff8b572d69ddf3e92b28bf133df9402ad00c1c662cc994058be36aa887ff50";
+const SIDE_BY_SIDE_HASH: &str = "fa0d14eacfc433e84f259699aeea0c9ccda1438d99f08e93c510c4d61dbd5e26";
+const OPAQUE_INSET_HASH: &str = "b9b23e7725ddcfa56eecb4e7272104a6cfcd205f20ab2b7a87d347d3272a494b";
+const OVERLAY_HASH: &str = "f677129de26b6a20a807339d9f2386a7950eb9f8d6ec6e37e27b2d9899657e64";
 
 pub(super) const PANEL_FRAME: DesignFrame = DesignFrame {
     width: 480.0,

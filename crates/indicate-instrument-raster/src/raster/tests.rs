@@ -13,6 +13,7 @@ mod faces;
 mod frame_hashes;
 mod lettering;
 mod readout_bounds;
+mod readout_roll;
 mod work_budget;
 
 const BLACK: Rgba8 = Rgba8::rgb(0, 0, 0);

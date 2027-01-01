@@ -45,4 +45,4 @@ pub const BENCH_COMPOSITION: CompositionDescriptor = CompositionDescriptor {
 /// The pinned screen-composition digest over [`BENCH_COMPOSITION`]:
 /// every shell composing this screen from this registry reproduces it.
 pub const BENCH_COMPOSITION_DIGEST: &str =
-    "12a6330734017d1210301d1f4eb112cdef28d1f682d97f389bd1e69e43fdf8f2";
+    "8977a669e6e283dc19fbc9ae320f86652ef761e8aaddb346057cd2cef40ebfa6";
